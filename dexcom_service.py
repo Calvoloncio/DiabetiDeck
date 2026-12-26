@@ -2,7 +2,7 @@
 import threading
 import time
 from datetime import datetime, timezone
-from getpass import getpass
+import keyring
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from pydexcom import Dexcom
@@ -12,8 +12,24 @@ PORT = 8765
 INTERVALO = 60
 
 print("=== DiabetiDeck: conexión con Dexcom ===")
-usuario = input("Correo de Dexcom: ").strip()
-contrasena = getpass("Contraseña de Dexcom: ")
+
+SERVICIO_CREDENCIALES = "DiabetiDeck-Dexcom"
+
+usuario = keyring.get_password(SERVICIO_CREDENCIALES, "usuario")
+
+if not usuario:
+    raise RuntimeError(
+        "No se encontraron las credenciales de Dexcom. "
+        "Ejecuta configurar_credenciales.py."
+    )
+
+contrasena = keyring.get_password(SERVICIO_CREDENCIALES, usuario)
+
+if not contrasena:
+    raise RuntimeError(
+        "No se encontró la contraseña de Dexcom. "
+        "Ejecuta configurar_credenciales.py."
+    )
 
 estado = {
     "ok": False,
