@@ -8,6 +8,12 @@ Desarrollar un plugin propio que permita consultar los datos de glucosa directam
 
 El proyecto utiliza los servicios de Dexcom Share para obtener los datos y mostrarlos de forma dinámica en el dispositivo.
 
+## Vista previa
+
+<p align="center">
+  <img src="assets/diabetideck-preview.png" alt="DiabetiDeck funcionando en AJAZZ StreamDock" width="700">
+</p>
+
 ## Estado del proyecto
 
 El proyecto cuenta actualmente con una primera versión funcional, desarrollada y probada en un equipo Windows. Sin embargo, todavía se encuentra en fase de desarrollo y **no está preparado para su distribución ni para el uso por parte de otros usuarios**.
