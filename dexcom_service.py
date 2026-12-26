@@ -1,10 +1,12 @@
 ﻿import json
+import os
 import threading
 import time
 from datetime import datetime, timezone
 from getpass import getpass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import keyring
 from pydexcom import Dexcom
 
 HOST = "127.0.0.1"
@@ -12,8 +14,31 @@ PORT = 8765
 INTERVALO = 60
 
 print("=== DiabetiDeck: conexión con Dexcom ===")
-usuario = input("Correo de Dexcom: ").strip()
-contrasena = getpass("Contraseña de Dexcom: ")
+usuario = os.getenv("DEXCOM_USERNAME", "").strip()
+contrasena = os.getenv("DEXCOM_PASSWORD", "")
+region = os.getenv("DEXCOM_REGION", "").strip().lower()
+
+if not usuario:
+    usuario = keyring.get_password("DiabetiDeck Dexcom", "username") or ""
+if not contrasena:
+    contrasena = keyring.get_password("DiabetiDeck Dexcom", "password") or ""
+
+if not usuario:
+    usuario = input("Correo de Dexcom: ").strip()
+if not contrasena:
+    contrasena = getpass("Contraseña de Dexcom: ")
+
+if usuario and contrasena:
+    try:
+        keyring.set_password("DiabetiDeck Dexcom", "username", usuario)
+        keyring.set_password("DiabetiDeck Dexcom", "password", contrasena)
+    except Exception as error:
+        print("No se pudieron guardar las credenciales:", type(error).__name__)
+
+region = region or "ous"
+if region not in {"us", "ous", "jp"}:
+    print("Región Dexcom no válida. Usa us, ous o jp.")
+    region = "ous"
 
 estado = {
     "ok": False,
@@ -30,7 +55,7 @@ def consultar_dexcom():
         dexcom = Dexcom(
             username=usuario,
             password=contrasena,
-            region="ous"
+            region=region
         )
 
         while True:

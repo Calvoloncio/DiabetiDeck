@@ -29,6 +29,7 @@ function actualizarImagen(context, valor, tendencia, estado = "") {
     }
 
     let colorGlucosa = "#FFFFFF";
+    let titulo = "";
 
     if (estado === "") {
         if (valor < 70) {
@@ -42,6 +43,9 @@ function actualizarImagen(context, valor, tendencia, estado = "") {
         } else {
             colorGlucosa = "#FF493D";       // Naranja rojizo
         }
+        titulo = `${valor}\n${tendencia}`;
+    } else {
+        titulo = estado;
     }
 
 
@@ -95,12 +99,11 @@ function actualizarImagen(context, valor, tendencia, estado = "") {
         }
     }));
 
-    // Evita que el título anterior siga apareciendo debajo.
     ws.send(JSON.stringify({
         event: "setTitle",
         context: context,
         payload: {
-            title: "",
+            title: titulo,
             target: 0
         }
     }));
@@ -109,7 +112,7 @@ function actualizarImagen(context, valor, tendencia, estado = "") {
 
 
 function consultarGlucosa() {
-    http.get("http://127.0.0.1:8765/glucose", (respuesta) => {
+    const solicitud = http.get("http://127.0.0.1:8765/glucose", (respuesta) => {
         let datos = "";
 
         respuesta.on("data", (parte) => {
@@ -119,12 +122,13 @@ function consultarGlucosa() {
         respuesta.on("end", () => {
             try {
                 const lectura = JSON.parse(datos);
+                const valorNumerico = Number(lectura.value);
 
                 for (const context of teclasVisibles) {
-                    if (lectura.ok && Number.isFinite(lectura.value)) {
+                    if (lectura.ok && Number.isFinite(valorNumerico)) {
                         actualizarImagen(
                             context,
-                            Math.round(lectura.value),
+                            Math.round(valorNumerico),
                             lectura.trend || ""
                         );
                     } else if (
@@ -150,6 +154,10 @@ function consultarGlucosa() {
         for (const context of teclasVisibles) {
             actualizarImagen(context, "", "", "SIN CONEXIÓN");
         }
+    });
+
+    solicitud.setTimeout(5000, () => {
+        solicitud.destroy(new Error("La consulta al servicio excedió 5 segundos"));
     });
 }
 
